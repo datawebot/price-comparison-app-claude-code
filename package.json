@@ -1,0 +1,16 @@
+{
+  "name": "price-comparison-app-claude-code",
+  "version": "0.1.0",
+  "description": "A small price comparison app built with Claude Code: one search, prices from Walmart, Amazon, Best Buy and Target via the datawebot MCP server.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  }
+}

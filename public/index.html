@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Price Compare</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --border: #262d36;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #4c8dff;
+      --green-bg: rgba(46, 160, 67, 0.16);
+      --green: #3fb950;
+      --amber: #d29922;
+      --amber-bg: rgba(210, 153, 34, 0.15);
+      --red: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 40px 16px; }
+    h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 24px; }
+
+    form { display: flex; gap: 8px; margin-bottom: 24px; }
+    input[type="search"] {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+    input[type="search"]:focus { border-color: var(--accent); }
+    button {
+      padding: 12px 20px;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: default; }
+
+    .status { color: var(--muted); margin-bottom: 12px; min-height: 1.5em; }
+    .status.error { color: var(--red); }
+
+    /* Cheapest summary */
+    .summary {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .summary .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .summary .big { font-size: 34px; font-weight: 700; line-height: 1.2; margin: 2px 0 4px; }
+    .summary .big .amount { color: var(--green); font-variant-numeric: tabular-nums; }
+    .summary .big .at { color: var(--muted); font-weight: 500; font-size: 22px; }
+    .summary .title { color: var(--muted); font-size: 14px; }
+    .summary.none { border-left-color: var(--muted); }
+    .summary.none .big { font-size: 22px; color: var(--muted); }
+
+    .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    td.price { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+    td.store { font-weight: 600; white-space: nowrap; }
+    td.seller { color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+    a:hover { text-decoration: underline; }
+
+    tr.cheapest { background: var(--green-bg); }
+    tr.cheapest td.price { color: var(--green); }
+    .badge {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .badge.lowest { margin-left: 8px; background: var(--green); color: #04140a; }
+    .badge.market { margin-top: 4px; background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(210, 153, 34, 0.35); font-weight: 600; }
+    td.seller .name { display: block; }
+
+    tr.missing td { color: var(--muted); }
+    tr.missing td.note { font-style: italic; }
+    tr.missing.error td.note { color: var(--red); font-style: normal; }
+    .hidden { display: none; }
+
+    /* Phones: each row becomes a stacked card */
+    @media (max-width: 640px) {
+      main { padding: 24px 16px; }
+      .summary .big { font-size: 26px; }
+      .summary .big .at { font-size: 18px; }
+      .table-wrap { overflow: visible; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      tr { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+      tbody tr:last-child { border-bottom: 0; }
+      td { padding: 2px 0; border: 0; }
+      td.store { font-size: 16px; }
+      td.price { font-size: 18px; }
+      td.seller .name::before { content: "Seller: "; }
+      tr.missing td.price, tr.missing td.seller, tr.missing td:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Price Compare</h1>
+    <p class="sub">Walmart · Amazon · Best Buy · Target</p>
+
+    <form id="search-form">
+      <input id="q" type="search" placeholder="Search a product, e.g. standing desk converter" autocomplete="off" autofocus required minlength="2" />
+      <button id="go" type="submit">Search</button>
+    </form>
+
+    <div id="status" class="status"></div>
+
+    <section id="summary" class="summary hidden" aria-live="polite"></section>
+
+    <div id="meta" class="meta hidden">
+      <span id="found"></span>
+      <span id="as-of"></span>
+    </div>
+
+    <div id="table-wrap" class="table-wrap hidden">
+      <table>
+        <thead>
+          <tr><th>Store</th><th>Product title</th><th>Price (USD)</th><th>Seller</th><th>Link</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const form = $("search-form"), input = $("q"), button = $("go");
+    const statusEl = $("status"), summaryEl = $("summary"), metaEl = $("meta");
+    const wrap = $("table-wrap"), tbody = $("rows");
+    const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+    function el(tag, className, text) {
+      const e = document.createElement(tag);
+      if (className) e.className = className;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+
+    function setStatus(text, isError = false) {
+      statusEl.textContent = text;
+      statusEl.classList.toggle("error", isError);
+    }
+
+    // Only link http(s) URLs: product data comes from an outside service.
+    function linkCell(url, text) {
+      const td = el("td");
+      let ok = false;
+      try { ok = ["http:", "https:"].includes(new URL(url).protocol); } catch {}
+      if (!ok) { td.textContent = "—"; return td; }
+      const a = el("a", null, text);
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      td.append(a);
+      return td;
+    }
+
+    function renderSummary(cheapest) {
+      summaryEl.replaceChildren();
+      summaryEl.classList.toggle("none", !cheapest);
+      if (!cheapest) {
+        summaryEl.append(el("div", "label", "Cheapest"), el("div", "big", "No store had a matching product"));
+      } else {
+        const big = el("div", "big");
+        big.append(el("span", null, "Cheapest: "), el("span", "amount", usd.format(cheapest.price)), el("span", "at", ` at ${cheapest.store}`));
+        summaryEl.append(big, el("div", "title", cheapest.title));
+      }
+      summaryEl.classList.remove("hidden");
+    }
+
+    function renderRow(r, isCheapest) {
+      const tr = el("tr");
+
+      if (!r.ok) {
+        tr.className = r.status === "error" ? "missing error" : "missing";
+        const note = r.status === "error"
+          ? `Couldn't check ${r.store}: ${r.error}`
+          : `Not found: no matching product at ${r.store}`;
+        tr.append(el("td", "store", r.store), el("td", "note", note), el("td", "price", "—"), el("td", "seller", "—"), el("td", null, "—"));
+        return tr;
+      }
+
+      if (isCheapest) tr.className = "cheapest";
+
+      const price = el("td", "price", usd.format(r.price));
+      if (isCheapest) price.append(el("span", "badge lowest", "Lowest"));
+
+      const seller = el("td", "seller");
+      seller.append(el("span", "name", r.seller || (r.marketplace ? "Third-party seller" : "Not shown")));
+      if (r.marketplace === true) {
+        const badge = el("span", "badge market", "marketplace seller");
+        badge.title = `Sold by a third-party seller on ${r.store}, not by ${r.store} itself`;
+        seller.append(badge);
+      }
+
+      tr.append(el("td", "store", r.store), el("td", null, r.title), price, seller, linkCell(r.url, "View →"));
+      return tr;
+    }
+
+    function render(data) {
+      const results = data.results || [];
+      tbody.replaceChildren(...results.map((r, i) => renderRow(r, i === 0 && r.ok)));
+      renderSummary(data.cheapest);
+
+      const found = results.filter((r) => r.ok).length;
+      $("found").textContent = `${found} of ${results.length} stores have a matching product`;
+      $("as-of").textContent = data.asOf
+        ? `Prices as of ${new Date(data.asOf).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
+        : "";
+      metaEl.classList.remove("hidden");
+      wrap.classList.toggle("hidden", results.length === 0);
+    }
+
+    function clear() {
+      tbody.replaceChildren();
+      [summaryEl, metaEl, wrap].forEach((e) => e.classList.add("hidden"));
+    }
+
+    async function search(q) {
+      button.disabled = true;
+      clear();
+      setStatus("Checking 4 stores… a new search can take up to a minute.");
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+        setStatus("");
+        render(data);
+      } catch (err) {
+        clear();
+        setStatus(err.message || "Something went wrong.", true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      history.replaceState(null, "", `?q=${encodeURIComponent(q)}`);
+      search(q);
+    });
+
+    // Run a search from the URL, e.g. /?q=standing+desk+converter (shareable links).
+    const initial = new URLSearchParams(location.search).get("q");
+    if (initial && initial.trim()) {
+      input.value = initial.trim();
+      search(initial.trim());
+    }
+  </script>
+</body>
+</html>
